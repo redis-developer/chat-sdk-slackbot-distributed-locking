@@ -2,6 +2,7 @@
 .agents
 .codex
 .cursor
+doc
 
 # dependencies
 /node_modules

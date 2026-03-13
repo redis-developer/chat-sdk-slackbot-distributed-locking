@@ -13,22 +13,34 @@ import type { TriageMessage, TriageThreadState } from "@/triage/types";
 
 import { getBot } from "./bot";
 import { getServerEnv } from "./env";
+import { logger } from "./logger";
 import { getEventIdempotencyStore, getThreadLeaseManager } from "./redis";
 
-const env = getServerEnv();
-const triageService = new TriageService({
-  analyzer: createTriageAnalyzer({
-    apiKey: env.OPENAI_API_KEY,
-    model: env.OPENAI_MODEL,
-  }),
-  eventIdempotency: getEventIdempotencyStore(),
-  leases: getThreadLeaseManager(),
-});
-
 let handlersRegistered = false;
+let triageService: TriageService | null = null;
 
-export function registerHandlers() {
-  const bot = getBot();
+async function getTriageService(): Promise<TriageService> {
+  if (triageService) {
+    return triageService;
+  }
+
+  const env = getServerEnv();
+  triageService = new TriageService({
+    analyzer: createTriageAnalyzer({
+      apiKey: env.OPENAI_API_KEY,
+      logger,
+      model: env.OPENAI_MODEL,
+    }),
+    eventIdempotency: await getEventIdempotencyStore(),
+    leases: await getThreadLeaseManager(),
+    logger,
+  });
+
+  return triageService;
+}
+
+export async function registerHandlers() {
+  const bot = await getBot();
 
   if (handlersRegistered) {
     return bot;
@@ -36,7 +48,8 @@ export function registerHandlers() {
 
   bot.onNewMention(async (thread, message) => {
     await thread.subscribe();
-    await triageService.handleThreadMessage({
+    const service = await getTriageService();
+    await service.handleThreadMessage({
       eventId: message.id,
       message: toTriageMessage(message),
       thread: thread as unknown as Thread<TriageThreadState>,
@@ -44,39 +57,34 @@ export function registerHandlers() {
   });
 
   bot.onSubscribedMessage(async (thread, message) => {
-    await triageService.handleThreadMessage({
+    const service = await getTriageService();
+    await service.handleThreadMessage({
       eventId: message.id,
       message: toTriageMessage(message),
       thread: thread as unknown as Thread<TriageThreadState>,
     });
   });
 
-  bot.onAction(
-    [TRIAGE_ACTION_IDS.humanReview, TRIAGE_ACTION_IDS.close],
-    async (event) => {
-      if (!event.thread) {
-        return;
-      }
+  bot.onAction([TRIAGE_ACTION_IDS.humanReview, TRIAGE_ACTION_IDS.close], async (event) => {
+    if (!event.thread) {
+      return;
+    }
 
-      const command = resolveActionCommand(event.actionId);
-      if (!command) {
-        return;
-      }
+    const command = resolveActionCommand(event.actionId);
+    if (!command) {
+      return;
+    }
 
-      await triageService.applyControlCommand({
-        actor: event.user,
-        command,
-        thread: event.thread as unknown as Thread<TriageThreadState>,
-      });
-    },
-  );
+    const service = await getTriageService();
+    await service.applyControlCommand({
+      actor: event.user,
+      command,
+      thread: event.thread as unknown as Thread<TriageThreadState>,
+    });
+  });
 
   bot.onSlashCommand(
-    [
-      TRIAGE_SLASH_COMMANDS.status,
-      TRIAGE_SLASH_COMMANDS.release,
-      TRIAGE_SLASH_COMMANDS.close,
-    ],
+    [TRIAGE_SLASH_COMMANDS.status, TRIAGE_SLASH_COMMANDS.handoff, TRIAGE_SLASH_COMMANDS.close],
     async (event) => {
       const command = resolveSlashCommand(event.command);
       if (!command) {
@@ -93,13 +101,12 @@ export function registerHandlers() {
 
       const thread = restoreSlackThread(threadId);
       if (!thread) {
-        await event.channel.post(
-          `Invalid thread ID. Expected ${getCommandUsage(event.command)}.`,
-        );
+        await event.channel.post(`Invalid thread ID. Expected ${getCommandUsage(event.command)}.`);
         return;
       }
 
-      await triageService.applyControlCommand({
+      const service = await getTriageService();
+      await service.applyControlCommand({
         actor: event.user,
         command,
         thread,

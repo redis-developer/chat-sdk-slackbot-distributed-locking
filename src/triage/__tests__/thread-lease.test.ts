@@ -23,13 +23,10 @@ describe("ThreadLeaseManager", () => {
   });
 
   it("fails closed when Redis coordination is unavailable", async () => {
-    const leases = new ThreadLeaseManager(
-      new ThrowingStateAdapter("acquireLock"),
-      { ttlMs: 5_000 },
-    );
+    const leases = new ThreadLeaseManager(new ThrowingStateAdapter("acquireLock"), {
+      ttlMs: 5_000,
+    });
 
-    await expect(leases.acquire("slack:C123:thread-1")).rejects.toThrow(
-      "Redis is unavailable",
-    );
+    await expect(leases.acquire("slack:C123:thread-1")).rejects.toThrow("Redis is unavailable");
   });
 });

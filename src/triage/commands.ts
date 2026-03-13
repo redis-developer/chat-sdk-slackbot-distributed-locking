@@ -3,9 +3,7 @@ import { ThreadImpl } from "chat";
 import { TRIAGE_ACTION_IDS, TRIAGE_SLASH_COMMANDS } from "./constants";
 import type { ApplyControlCommandInput, TriageThreadState } from "./types";
 
-export function resolveActionCommand(
-  actionId: string,
-): ApplyControlCommandInput["command"] | null {
+export function resolveActionCommand(actionId: string): ApplyControlCommandInput["command"] | null {
   switch (actionId) {
     case TRIAGE_ACTION_IDS.humanReview:
       return "human-review";
@@ -16,11 +14,9 @@ export function resolveActionCommand(
   }
 }
 
-export function resolveSlashCommand(
-  command: string,
-): ApplyControlCommandInput["command"] | null {
+export function resolveSlashCommand(command: string): ApplyControlCommandInput["command"] | null {
   switch (command) {
-    case TRIAGE_SLASH_COMMANDS.release:
+    case TRIAGE_SLASH_COMMANDS.handoff:
       return "human-review";
     case TRIAGE_SLASH_COMMANDS.close:
       return "close";
@@ -31,9 +27,7 @@ export function resolveSlashCommand(
   }
 }
 
-export function restoreSlackThread(
-  threadId: string,
-): ThreadImpl<TriageThreadState> | null {
+export function restoreSlackThread(threadId: string): ThreadImpl<TriageThreadState> | null {
   const parsed = parseSlackThreadId(threadId);
   if (!parsed) {
     return null;
@@ -52,16 +46,11 @@ export function getCommandUsage(command: string): string {
   return `${command} slack:C123:1710000000.000100`;
 }
 
-function parseSlackThreadId(
-  threadId: string,
-): { channelId: string; threadTs: string } | null {
-  const [platform, channelId, ...threadTsParts] = threadId.split(":");
-  if (platform !== "slack" || !channelId || threadTsParts.length === 0) {
+function parseSlackThreadId(threadId: string): { channelId: string } | null {
+  const [platform, channelId, ...rest] = threadId.split(":");
+  if (platform !== "slack" || !channelId || rest.length === 0) {
     return null;
   }
 
-  return {
-    channelId,
-    threadTs: threadTsParts.join(":"),
-  };
+  return { channelId };
 }

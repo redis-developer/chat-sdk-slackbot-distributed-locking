@@ -1,4 +1,5 @@
 import type { Lock } from "chat";
+import type { Logger } from "pino";
 
 import type {
   ApplyControlCommandInput,
@@ -15,6 +16,7 @@ export interface TriageServiceOptions {
   analyzer: TriageAnalyzer;
   eventIdempotency: EventIdempotency;
   leases: ThreadLeaseManagerLike;
+  logger: Logger;
   now?: () => string;
 }
 
@@ -25,19 +27,19 @@ export type HandleThreadMessageResult =
   | { state: TriageThreadState; status: "processed" };
 
 export type ApplyControlCommandResult =
-  | { reason: "coordination-unavailable"; status: "blocked" }
+  | { reason: "coordination-unavailable" | "lock-conflict"; status: "blocked" }
   | { state: TriageThreadState; status: "processed" };
 
 export class TriageService {
+  private readonly log: Logger;
   private readonly now: () => string;
 
   constructor(private readonly options: TriageServiceOptions) {
+    this.log = options.logger;
     this.now = options.now ?? (() => new Date().toISOString());
   }
 
-  async handleThreadMessage(
-    input: ProcessThreadMessageInput,
-  ): Promise<HandleThreadMessageResult> {
+  async handleThreadMessage(input: ProcessThreadMessageInput): Promise<HandleThreadMessageResult> {
     let lease: Lock | null = null;
 
     try {
@@ -90,22 +92,36 @@ export class TriageService {
         state: nextState,
         status: "processed",
       };
-    } catch {
+    } catch (error) {
+      this.log.warn(
+        { error, eventId: input.eventId, threadId: input.thread.id },
+        "handleThreadMessage failed",
+      );
       return {
         reason: "coordination-unavailable",
         status: "blocked",
       };
     } finally {
       if (lease) {
-        await this.options.leases.release(lease).catch(() => {});
+        await this.options.leases.release(lease).catch((error) => {
+          this.log.warn({ error, threadId: input.thread.id }, "lease release failed");
+        });
       }
     }
   }
 
-  async applyControlCommand(
-    input: ApplyControlCommandInput,
-  ): Promise<ApplyControlCommandResult> {
+  async applyControlCommand(input: ApplyControlCommandInput): Promise<ApplyControlCommandResult> {
+    let lease: Lock | null = null;
+
     try {
+      lease = await this.options.leases.acquire(input.thread.id);
+      if (!lease) {
+        return {
+          reason: "lock-conflict",
+          status: "blocked",
+        };
+      }
+
       const currentState = await input.thread.state;
       const nextState = updateStateForCommand({
         actorName: input.actor.fullName,
@@ -140,11 +156,21 @@ export class TriageService {
         state: nextState,
         status: "processed",
       };
-    } catch {
+    } catch (error) {
+      this.log.warn(
+        { command: input.command, error, threadId: input.thread.id },
+        "applyControlCommand failed",
+      );
       return {
         reason: "coordination-unavailable",
         status: "blocked",
       };
+    } finally {
+      if (lease) {
+        await this.options.leases.release(lease).catch((error) => {
+          this.log.warn({ error, threadId: input.thread.id }, "lease release failed");
+        });
+      }
     }
   }
 }
@@ -155,10 +181,7 @@ function mergeThreadState(input: {
   messageId: string;
   now: string;
 }): TriageThreadState {
-  const labels = new Set([
-    ...(input.currentState?.labels ?? []),
-    ...input.decision.labels,
-  ]);
+  const labels = new Set([...(input.currentState?.labels ?? []), ...input.decision.labels]);
 
   return {
     assignee: input.currentState?.assignee,

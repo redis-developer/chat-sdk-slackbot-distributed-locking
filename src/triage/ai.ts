@@ -1,14 +1,10 @@
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
+import type { Logger } from "pino";
 import { z } from "zod";
 
 import { TRIAGE_CATEGORIES, TRIAGE_PRIORITIES } from "./constants";
-import type {
-  TriageAnalyzer,
-  TriageDecision,
-  TriageMessage,
-  TriageThreadState,
-} from "./types";
+import type { TriageAnalyzer, TriageDecision, TriageMessage, TriageThreadState } from "./types";
 
 const triageDecisionSchema = z.object({
   category: z.enum(TRIAGE_CATEGORIES),
@@ -29,6 +25,7 @@ const SYSTEM_PROMPT = [
 
 export interface CreateTriageAnalyzerOptions {
   apiKey?: string;
+  logger: Logger;
   model: string;
 }
 
@@ -59,6 +56,7 @@ class OpenAiTriageAnalyzer implements TriageAnalyzer {
     apiKey: string,
     private readonly model: string,
     private readonly fallback: TriageAnalyzer,
+    private readonly log: Logger,
   ) {
     this.client = new OpenAI({ apiKey });
   }
@@ -80,39 +78,39 @@ class OpenAiTriageAnalyzer implements TriageAnalyzer {
           },
         ],
         model: this.model,
-        response_format: zodResponseFormat(
-          triageDecisionSchema,
-          "triage_decision",
-        ),
+        response_format: zodResponseFormat(triageDecisionSchema, "triage_decision"),
       });
 
       const parsed = completion.choices[0]?.message.parsed;
       if (!parsed) {
+        this.log.warn(
+          { model: this.model },
+          "OpenAI returned no parsed response, falling back to heuristic",
+        );
         return this.fallback.analyze(input);
       }
 
       return parsed;
-    } catch {
+    } catch (error) {
+      this.log.warn(
+        { error, model: this.model },
+        "OpenAI analysis failed, falling back to heuristic",
+      );
       return this.fallback.analyze(input);
     }
   }
 }
 
-export function createTriageAnalyzer(
-  options: CreateTriageAnalyzerOptions,
-): TriageAnalyzer {
+export function createTriageAnalyzer(options: CreateTriageAnalyzerOptions): TriageAnalyzer {
   const fallback = new HeuristicTriageAnalyzer();
   if (!options.apiKey) {
     return fallback;
   }
 
-  return new OpenAiTriageAnalyzer(options.apiKey, options.model, fallback);
+  return new OpenAiTriageAnalyzer(options.apiKey, options.model, fallback, options.logger);
 }
 
-function buildUserPrompt(
-  message: TriageMessage,
-  currentState: TriageThreadState | null,
-): string {
+function buildUserPrompt(message: TriageMessage, currentState: TriageThreadState | null): string {
   return [
     `Reporter: ${message.author.fullName}`,
     `Current status: ${currentState?.status ?? "new"}`,
@@ -123,7 +121,10 @@ function buildUserPrompt(
 }
 
 function normalizeText(text: string): string {
-  return text.replace(/<@[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/<@[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function detectCategory(text: string): TriageDecision["category"] {
@@ -146,11 +147,7 @@ function detectPriority(
   text: string,
   category: TriageDecision["category"],
 ): TriageDecision["priority"] {
-  if (
-    /\b(urgent|blocked|everyone|multiple users|all users|outage|sev|500|down)\b/i.test(
-      text,
-    )
-  ) {
+  if (/\b(urgent|blocked|everyone|multiple users|all users|outage|sev|500|down)\b/i.test(text)) {
     return "high";
   }
 
@@ -161,10 +158,7 @@ function detectPriority(
   return "low";
 }
 
-function buildLabels(
-  text: string,
-  category: TriageDecision["category"],
-): string[] {
+function buildLabels(text: string, category: TriageDecision["category"]): string[] {
   const labels = new Set<string>(["needs-owner"]);
 
   if (/\b(customer|user|buyer|client)\b/i.test(text)) {
@@ -214,10 +208,7 @@ function buildNextAction(
   }
 }
 
-function summarize(
-  text: string,
-  currentState: TriageThreadState | null,
-): string {
+function summarize(text: string, currentState: TriageThreadState | null): string {
   const compactText = text.slice(0, 180);
   if (currentState?.summary) {
     return `Update: ${compactText}`;

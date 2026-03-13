@@ -51,9 +51,7 @@ export class MemoryStateAdapter implements StateAdapter {
   ): Promise<void> {
     const nextList = [...(this.lists.get(key) ?? []), value];
     const trimmedList =
-      options?.maxLength == null
-        ? nextList
-        : nextList.slice(-1 * options.maxLength);
+      options?.maxLength == null ? nextList : nextList.slice(-1 * options.maxLength);
     this.lists.set(key, trimmedList);
 
     if (options?.ttlMs != null) {
@@ -130,11 +128,7 @@ export class MemoryStateAdapter implements StateAdapter {
     });
   }
 
-  async setIfNotExists(
-    key: string,
-    value: unknown,
-    ttlMs?: number,
-  ): Promise<boolean> {
+  async setIfNotExists(key: string, value: unknown, ttlMs?: number): Promise<boolean> {
     const existingValue = await this.get(key);
     if (existingValue != null) {
       return false;
@@ -162,11 +156,7 @@ export class MemoryStateAdapter implements StateAdapter {
 
 export class ThrowingStateAdapter extends MemoryStateAdapter {
   constructor(
-    private readonly failingMethod:
-      | "acquireLock"
-      | "get"
-      | "set"
-      | "setIfNotExists",
+    private readonly failingMethod: "acquireLock" | "get" | "set" | "setIfNotExists",
     clock?: ManualClock,
   ) {
     super(clock);
@@ -196,11 +186,7 @@ export class ThrowingStateAdapter extends MemoryStateAdapter {
     await super.set(key, value, ttlMs);
   }
 
-  override async setIfNotExists(
-    key: string,
-    value: unknown,
-    ttlMs?: number,
-  ): Promise<boolean> {
+  override async setIfNotExists(key: string, value: unknown, ttlMs?: number): Promise<boolean> {
     if (this.failingMethod === "setIfNotExists") {
       throw new Error("Redis is unavailable");
     }
@@ -236,17 +222,12 @@ export type FakeThread<TState extends FakeThreadState = FakeThreadState> = {
   subscribeCalls: number;
   unsubscribeCalls: number;
   post(message: unknown): Promise<{ id: string }>;
-  setState(
-    nextState: Partial<TState>,
-    options?: { replace?: boolean },
-  ): Promise<void>;
+  setState(nextState: Partial<TState>, options?: { replace?: boolean }): Promise<void>;
   subscribe(): Promise<void>;
   unsubscribe(): Promise<void>;
 };
 
-export function createFakeAuthor(
-  overrides: Partial<FakeAuthor> = {},
-): FakeAuthor {
+export function createFakeAuthor(overrides: Partial<FakeAuthor> = {}): FakeAuthor {
   return {
     fullName: "Avery Support",
     isBot: false,
@@ -257,9 +238,7 @@ export function createFakeAuthor(
   };
 }
 
-export function createFakeMessage(
-  overrides: Partial<FakeMessage> = {},
-): FakeMessage {
+export function createFakeMessage(overrides: Partial<FakeMessage> = {}): FakeMessage {
   return {
     author: createFakeAuthor(),
     id: "msg-1",
@@ -283,10 +262,7 @@ export function createFakeThread<TState extends FakeThreadState = FakeThreadStat
       postedMessages.push(message);
       return { id: `sent-${postedMessages.length}` };
     },
-    setState: async (
-      nextState: Partial<TState>,
-      options?: { replace?: boolean },
-    ) => {
+    setState: async (nextState: Partial<TState>, options?: { replace?: boolean }) => {
       if (options?.replace || threadState == null) {
         threadState = nextState as TState;
         return;

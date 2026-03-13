@@ -50,7 +50,7 @@ The primary UX is the triage card buttons:
 Optional slash commands are included for demo completeness:
 
 - `/triage-status slack:C123:1710000000.000100`
-- `/triage-release slack:C123:1710000000.000100`
+- `/triage-handoff slack:C123:1710000000.000100`
 - `/triage-close slack:C123:1710000000.000100`
 
 ## Tests

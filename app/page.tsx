@@ -32,8 +32,8 @@ export default function Home() {
           <p className={styles.eyebrow}>Setup</p>
           <h1 className={styles.heroTitle}>Slack support triage bot</h1>
           <p className={styles.sectionLead}>
-            Run the bot in four steps. Set up the bot, connect Slack, and validate the triage flow in
-            Slack.
+            Run the bot in four steps. Set up the bot, connect Slack, and validate the triage flow
+            in Slack.
           </p>
         </div>
 

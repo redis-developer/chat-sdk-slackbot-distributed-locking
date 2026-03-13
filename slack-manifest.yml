@@ -15,17 +15,17 @@ features:
       description: Show the stored triage state for a Slack thread ID
       should_escape: false
       usage_hint: "[slack-thread-id]"
-      url: https://social-tires-burn.loca.lt/api/webhooks/slack
-    - command: /triage-release
+      url: https://your-domain.com/api/webhooks/slack
+    - command: /triage-handoff
       description: Hand a thread off to a human owner
       should_escape: false
       usage_hint: "[slack-thread-id]"
-      url: https://social-tires-burn.loca.lt/api/webhooks/slack
+      url: https://your-domain.com/api/webhooks/slack
     - command: /triage-close
       description: Close a triaged thread
       should_escape: false
       usage_hint: "[slack-thread-id]"
-      url: https://social-tires-burn.loca.lt/api/webhooks/slack
+      url: https://your-domain.com/api/webhooks/slack
 
 oauth_config:
   scopes:
@@ -45,7 +45,7 @@ oauth_config:
 
 settings:
   event_subscriptions:
-    request_url: https://social-tires-burn.loca.lt/api/webhooks/slack
+    request_url: https://your-domain.com/api/webhooks/slack
     bot_events:
       - app_mention
       - message.channels
@@ -54,7 +54,7 @@ settings:
       - message.mpim
   interactivity:
     is_enabled: true
-    request_url: https://social-tires-burn.loca.lt/api/webhooks/slack
+    request_url: https://your-domain.com/api/webhooks/slack
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false

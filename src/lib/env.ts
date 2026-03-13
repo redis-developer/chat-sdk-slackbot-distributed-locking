@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 const serverEnvSchema = z.object({
-  APP_BASE_URL: z.string().min(1).default("http://localhost:3000"),
   OPENAI_API_KEY: z.string().min(1).optional(),
   OPENAI_MODEL: z.string().min(1).default("gpt-4.1-mini"),
   REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
@@ -20,7 +19,6 @@ export function getServerEnv(): ServerEnv {
   }
 
   cachedEnv = serverEnvSchema.parse({
-    APP_BASE_URL: emptyToUndefined(process.env.APP_BASE_URL),
     OPENAI_API_KEY: emptyToUndefined(process.env.OPENAI_API_KEY),
     OPENAI_MODEL: emptyToUndefined(process.env.OPENAI_MODEL),
     REDIS_URL: emptyToUndefined(process.env.REDIS_URL),

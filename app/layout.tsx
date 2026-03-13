@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Slack support triage bot",
+  description: "AI Slack support triage bot with Chat SDK and Redis",
+};
 
 const primaryFont = Space_Grotesk({
   variable: "--primary-font",
@@ -19,9 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${primaryFont.variable} ${secondaryFont.variable}`}>
-        {children}
-      </body>
+      <body className={`${primaryFont.variable} ${secondaryFont.variable}`}>{children}</body>
     </html>
   );
 }

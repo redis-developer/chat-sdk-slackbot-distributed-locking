@@ -5,15 +5,10 @@ export const TRIAGE_ACTION_IDS = {
 
 export const TRIAGE_SLASH_COMMANDS = {
   close: "/triage-close",
-  release: "/triage-release",
+  handoff: "/triage-handoff",
   status: "/triage-status",
 } as const;
 
-export const TRIAGE_CATEGORIES = [
-  "access",
-  "billing",
-  "bug",
-  "question",
-] as const;
+export const TRIAGE_CATEGORIES = ["access", "billing", "bug", "question"] as const;
 
 export const TRIAGE_PRIORITIES = ["high", "medium", "low"] as const;

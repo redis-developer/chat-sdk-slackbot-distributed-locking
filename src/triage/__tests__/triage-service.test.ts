@@ -1,8 +1,10 @@
+import pino from "pino";
 import { describe, expect, it } from "vitest";
 
 import { EventIdempotencyStore } from "../event-idempotency";
 import { ThreadLeaseManager } from "../thread-lease";
 import { TriageService } from "../service";
+import type { TriageThread } from "../types";
 import {
   createFakeDecision,
   createFakeMessage,
@@ -12,6 +14,8 @@ import {
   ThrowingStateAdapter,
 } from "./test-helpers";
 
+const silentLogger = pino({ level: "silent" });
+
 describe("TriageService", () => {
   it("posts exactly one triage reply for a new support thread", async () => {
     const service = new TriageService({
@@ -20,6 +24,7 @@ describe("TriageService", () => {
       },
       eventIdempotency: new EventIdempotencyStore(new MemoryStateAdapter()),
       leases: new ThreadLeaseManager(new MemoryStateAdapter(), { ttlMs: 5_000 }),
+      logger: silentLogger,
       now: () => "2026-03-13T00:00:00.000Z",
     });
     const thread = createFakeThread();
@@ -31,8 +36,7 @@ describe("TriageService", () => {
     const result = await service.handleThreadMessage({
       eventId: "Ev-1",
       message,
-      // @ts-ignore
-      thread,
+      thread: thread as unknown as TriageThread,
     });
 
     expect(result.status).toBe("processed");
@@ -60,6 +64,7 @@ describe("TriageService", () => {
       },
       eventIdempotency: new EventIdempotencyStore(new MemoryStateAdapter()),
       leases: new ThreadLeaseManager(new MemoryStateAdapter(), { ttlMs: 5_000 }),
+      logger: silentLogger,
       now: () => "2026-03-13T00:05:00.000Z",
     });
     const thread = createFakeThread({
@@ -78,8 +83,7 @@ describe("TriageService", () => {
         id: "msg-2",
         text: "More users are affected and the app is returning 500s.",
       }),
-      // @ts-ignore
-      thread,
+      thread: thread as unknown as TriageThread,
     });
 
     await expect(thread.state).resolves.toMatchObject({
@@ -99,6 +103,7 @@ describe("TriageService", () => {
       },
       eventIdempotency: new EventIdempotencyStore(new MemoryStateAdapter()),
       leases: new ThreadLeaseManager(new MemoryStateAdapter(), { ttlMs: 5_000 }),
+      logger: silentLogger,
       now: () => "2026-03-13T00:10:00.000Z",
     });
     const thread = createFakeThread({
@@ -117,8 +122,7 @@ describe("TriageService", () => {
         id: "msg-3",
         text: "Any update on the escalation?",
       }),
-      // @ts-ignore
-      thread,
+      thread: thread as unknown as TriageThread,
     });
 
     expect(result).toMatchObject({
@@ -133,10 +137,9 @@ describe("TriageService", () => {
       analyzer: {
         analyze: async () => createFakeDecision(),
       },
-      eventIdempotency: new EventIdempotencyStore(
-        new ThrowingStateAdapter("setIfNotExists"),
-      ),
+      eventIdempotency: new EventIdempotencyStore(new ThrowingStateAdapter("setIfNotExists")),
       leases: new ThreadLeaseManager(new MemoryStateAdapter(), { ttlMs: 5_000 }),
+      logger: silentLogger,
       now: () => "2026-03-13T00:15:00.000Z",
     });
     const thread = createFakeThread();
@@ -147,8 +150,7 @@ describe("TriageService", () => {
         id: "msg-4",
         text: "Access issue after plan upgrade",
       }),
-      // @ts-ignore
-      thread,
+      thread: thread as unknown as TriageThread,
     });
 
     expect(result).toMatchObject({
@@ -159,12 +161,14 @@ describe("TriageService", () => {
   });
 
   it("moves a thread into human review and then closes it", async () => {
+    const leaseAdapter = new MemoryStateAdapter();
     const service = new TriageService({
       analyzer: {
         analyze: async () => createFakeDecision(),
       },
       eventIdempotency: new EventIdempotencyStore(new MemoryStateAdapter()),
-      leases: new ThreadLeaseManager(new MemoryStateAdapter(), { ttlMs: 5_000 }),
+      leases: new ThreadLeaseManager(leaseAdapter, { ttlMs: 5_000 }),
+      logger: silentLogger,
       now: () => "2026-03-13T00:20:00.000Z",
     });
     const thread = createFakeThread({
@@ -185,8 +189,7 @@ describe("TriageService", () => {
     await service.applyControlCommand({
       actor,
       command: "human-review",
-      // @ts-ignore
-      thread,
+      thread: thread as unknown as TriageThread,
     });
 
     await expect(thread.state).resolves.toMatchObject({
@@ -197,8 +200,7 @@ describe("TriageService", () => {
     await service.applyControlCommand({
       actor,
       command: "close",
-      // @ts-ignore
-      thread,
+      thread: thread as unknown as TriageThread,
     });
 
     await expect(thread.state).resolves.toMatchObject({

@@ -1,15 +1,15 @@
 import { createSlackAdapter } from "@chat-adapter/slack";
-import { Chat, ConsoleLogger } from "chat";
+import { Chat } from "chat";
 
 import type { TriageThreadState } from "@/triage/types";
 
 import { getServerEnv } from "./env";
+import { chatLogger } from "./logger";
 import { getRedisStateAdapter } from "./redis";
 
-let bot: Chat<{ slack: ReturnType<typeof createSlackAdapter> }, TriageThreadState> | null =
-  null;
+let bot: Chat<{ slack: ReturnType<typeof createSlackAdapter> }, TriageThreadState> | null = null;
 
-export function getBot() {
+export async function getBot() {
   if (bot) {
     return bot;
   }
@@ -26,13 +26,13 @@ export function getBot() {
   bot = new Chat<typeof adapters, TriageThreadState>({
     adapters,
     dedupeTtlMs: 10 * 60 * 1000,
-    logger: new ConsoleLogger("info", "bot"),
+    logger: chatLogger,
     messageHistory: {
       maxMessages: 50,
       ttlMs: 7 * 24 * 60 * 60 * 1000,
     },
     onLockConflict: "drop",
-    state: getRedisStateAdapter(),
+    state: await getRedisStateAdapter(),
     userName: env.SLACK_BOT_USER_NAME,
   }).registerSingleton();
 

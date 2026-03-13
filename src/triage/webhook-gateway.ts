@@ -6,9 +6,7 @@ export interface HandleSlackWebhookOptions {
   request: Request;
 }
 
-export async function handleSlackWebhook(
-  options: HandleSlackWebhookOptions,
-): Promise<Response> {
+export async function handleSlackWebhook(options: HandleSlackWebhookOptions): Promise<Response> {
   const contentType = options.request.headers.get("content-type") ?? "";
   const bodyText = await options.request.text();
 

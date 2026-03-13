@@ -2,12 +2,7 @@ import type { Lock } from "chat";
 
 export type TriageCategory = "access" | "billing" | "bug" | "question";
 export type TriagePriority = "high" | "medium" | "low";
-export type TriageStatus =
-  | "new"
-  | "triaged"
-  | "assigned"
-  | "human-review"
-  | "closed";
+export type TriageStatus = "new" | "triaged" | "human-review" | "closed";
 
 export interface TriageDecision {
   category: TriageCategory;
@@ -53,10 +48,7 @@ export interface TriageThread {
   id: string;
   readonly state: Promise<TriageThreadState | null>;
   post(message: unknown): Promise<{ id: string }>;
-  setState(
-    nextState: Partial<TriageThreadState>,
-    options?: { replace?: boolean },
-  ): Promise<void>;
+  setState(nextState: Partial<TriageThreadState>, options?: { replace?: boolean }): Promise<void>;
   subscribe(): Promise<void>;
   unsubscribe(): Promise<void>;
 }

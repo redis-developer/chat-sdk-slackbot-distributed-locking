@@ -24,14 +24,14 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  const bot = registerHandlers();
+  const bot = await registerHandlers();
 
   return handleSlackWebhook({
     delegate: (webhookRequest) =>
       bot.webhooks.slack(webhookRequest, {
         waitUntil: (task) => after(() => task),
       }),
-    eventIdempotency: getEventIdempotencyStore(),
+    eventIdempotency: await getEventIdempotencyStore(),
     request,
   });
 }
