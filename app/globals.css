@@ -1,0 +1,62 @@
+:root {
+  --primary-color: #ff4438;
+  --midnight: #091a23;
+  --yellow: #dcff1e;
+  --base-white: #ffffff;
+  --base-black: #000000;
+  --dusk: #163341;
+  --dusk-90: #2d4754;
+  --dusk-50: #8a99a0;
+  --dusk-30: #b9c2c6;
+  --dusk-10: #d9d9d9;
+  --hyper-07: #e4291e;
+  --hyper-09: #8a221c;
+  --bg-default: var(--midnight);
+  --fg-default: var(--base-white);
+  --fg-body: var(--dusk-10);
+  --fg-muted: var(--dusk-30);
+  --fg-brand: var(--yellow);
+  --border: rgba(128, 172, 193, 0.2);
+  --shadow: 0 32px 96px rgba(0, 0, 0, 0.28);
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  color: var(--fg-default);
+  font-family: var(--primary-font), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+code,
+pre {
+  font-family: var(--secondary-font), monospace;
+}
+
+html {
+  color-scheme: dark;
+}

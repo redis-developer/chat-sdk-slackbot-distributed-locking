@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+    depends_on:
+      - redis
+    environment:
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_BOT_USER_NAME: ${SLACK_BOT_USER_NAME:-triage-bot}
+      SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
+    ports:
+      - "3000:3000"
+
+  redis:
+    container_name: redis
+    image: "redis:alpine"
+    ports:
+      - 6379:6379
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: unless-stopped
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:

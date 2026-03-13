@@ -1,0 +1,105 @@
+.page {
+  display: grid;
+  gap: 3rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.section {
+  width: min(86.875rem, 100%);
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: rgba(13, 33, 44, 0.78);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+}
+
+.eyebrow {
+  color: var(--fg-brand);
+  font-family: var(--secondary-font), monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heroTitle {
+  margin-top: 0.9rem;
+  font-size: 4rem;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.sectionHeader {
+  max-width: 42rem;
+}
+
+.sectionTitle {
+  margin-top: 0.8rem;
+  font-size: clamp(1.875rem, 3vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.sectionLead {
+  margin-top: 0.9rem;
+  color: var(--fg-body);
+  line-height: 1.65;
+}
+
+.setupGrid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.setupCard {
+  border: 1px solid rgba(138, 153, 160, 0.18);
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1.15rem;
+}
+
+.setupCard h3 {
+  font-size: 1.25rem;
+}
+
+.setupCard p {
+  margin-top: 0.65rem;
+  color: var(--fg-body);
+  line-height: 1.6;
+}
+
+.codeBlock {
+  margin-top: 0.9rem;
+  overflow-x: auto;
+  border-radius: 1rem;
+  background: rgba(0, 0, 0, 0.24);
+  padding: 0.9rem 1rem;
+}
+
+.codeBlock code {
+  color: var(--fg-brand);
+  font-family: var(--secondary-font), monospace;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+@media (max-width: 900px) {
+  .setupGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: 2rem;
+    padding: 1rem 1rem 3rem;
+  }
+
+  .heroCopy,
+  .section {
+    padding: 1.1rem;
+  }
+}

@@ -1,0 +1,60 @@
+_metadata:
+  major_version: 2
+  minor_version: 1
+display_information:
+  name: Triage Bot
+  description: AI Slack support triage bot with Chat SDK and Redis
+  background_color: "#091A23"
+
+features:
+  bot_user:
+    display_name: triage-bot
+    always_online: true
+  slash_commands:
+    - command: /triage-status
+      description: Show the stored triage state for a Slack thread ID
+      should_escape: false
+      usage_hint: "[slack-thread-id]"
+      url: https://social-tires-burn.loca.lt/api/webhooks/slack
+    - command: /triage-release
+      description: Hand a thread off to a human owner
+      should_escape: false
+      usage_hint: "[slack-thread-id]"
+      url: https://social-tires-burn.loca.lt/api/webhooks/slack
+    - command: /triage-close
+      description: Close a triaged thread
+      should_escape: false
+      usage_hint: "[slack-thread-id]"
+      url: https://social-tires-burn.loca.lt/api/webhooks/slack
+
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - chat:write
+      - commands
+      - groups:history
+      - groups:read
+      - im:history
+      - im:read
+      - mpim:history
+      - mpim:read
+      - users:read
+
+settings:
+  event_subscriptions:
+    request_url: https://social-tires-burn.loca.lt/api/webhooks/slack
+    bot_events:
+      - app_mention
+      - message.channels
+      - message.groups
+      - message.im
+      - message.mpim
+  interactivity:
+    is_enabled: true
+    request_url: https://social-tires-burn.loca.lt/api/webhooks/slack
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
